@@ -154,11 +154,18 @@ class Api
             $this->config->getApiUrl() . $path,
             [
                 'body'    => !empty($body) ? json_encode($body) : '',
-                'headers' => $headers
+                'headers' => $headers,
+                'timeout' => 5,
             ]
         );
 
-        return json_decode($response->getContent(), true);
+        // Cloudflare details its errors in the body of 4xx responses
+        $result = json_decode($response->getContent(false), true);
+        if (!is_array($result)) {
+            return $this->internalError('Unexpected response from Cloudflare (HTTP ' . $response->getStatusCode() . ')');
+        }
+
+        return $result;
     }
 
     /**

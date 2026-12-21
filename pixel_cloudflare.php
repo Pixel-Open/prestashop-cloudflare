@@ -11,13 +11,18 @@ if (!defined('_PS_VERSION_')) {
 
 class Pixel_cloudflare extends Module
 {
+    public const CONFIG_AUTO_PURGE = 'CLOUDFLARE_AUTO_PURGE';
+
+    public const AUTO_PURGE_ALWAYS = 'always';
+    public const AUTO_PURGE_BUTTON = 'button';
+
     /**
      * Module's constructor.
      */
     public function __construct()
     {
         $this->name = 'pixel_cloudflare';
-        $this->version = '1.3.2';
+        $this->version = '1.4.0';
         $this->author = 'Pixel Open';
         $this->tab = 'administration';
         $this->need_instance = 0;
@@ -91,6 +96,10 @@ class Pixel_cloudflare extends Module
      */
     public function hookActionClearCompileCache(array $params): void
     {
+        if (!$this->canPurge()) {
+            return;
+        }
+
         try {
             $result = $this->get('pixel.cloudflare.api')->clearCache();
             foreach (($result['errors'] ?? []) as $error) {
@@ -123,6 +132,27 @@ class Pixel_cloudflare extends Module
                 PrestaShopLoggerCore::LOG_SEVERITY_LEVEL_ERROR
             );
         }
+    }
+
+    /**
+     * PrestaShop also clears its cache when a customer group, a catalog price rule, a shop URL
+     * or a translation is saved, and after an import
+     *
+     * @return bool
+     */
+    protected function canPurge(): bool
+    {
+        if (Configuration::get(self::CONFIG_AUTO_PURGE) !== self::AUTO_PURGE_BUTTON) {
+            return true;
+        }
+
+        try {
+            $request = $this->get('request_stack')->getCurrentRequest();
+        } catch (Throwable $throwable) {
+            return false;
+        }
+
+        return $request !== null && $request->attributes->get('_route') === 'admin_clear_cache';
     }
 
     /**
@@ -196,7 +226,7 @@ class Pixel_cloudflare extends Module
                 ],
             ],
             'CLOUDFLARE_API_TOKEN' => [
-                'type'     => 'text',
+                'type'     => 'password',
                 'label'    => $this->trans('API Token', [], 'Modules.Pixelcloudflare.Admin'),
                 'name'     => 'CLOUDFLARE_API_TOKEN',
                 'size'     => 20,
@@ -205,14 +235,15 @@ class Pixel_cloudflare extends Module
                     'A valid token from your Cloudflare Account with permission on "Cache Purge" for "Zone".',
                     [],
                     'Modules.Pixelcloudflare.Admin'
-                ),
+                ) . ' ' . $this->trans('Leave empty to keep the current value.', [], 'Modules.Pixelcloudflare.Admin'),
             ],
             'CLOUDFLARE_API_KEY' => [
-                'type'     => 'text',
+                'type'     => 'password',
                 'label'    => $this->trans('Global API Key', [], 'Modules.Pixelcloudflare.Admin'),
                 'name'     => 'CLOUDFLARE_API_KEY',
                 'size'     => 20,
                 'required' => false,
+                'desc'     => $this->trans('Leave empty to keep the current value.', [], 'Modules.Pixelcloudflare.Admin'),
             ],
             'CLOUDFLARE_ACCOUNT_EMAIL' => [
                 'type'     => 'text',
@@ -220,6 +251,31 @@ class Pixel_cloudflare extends Module
                 'name'     => 'CLOUDFLARE_ACCOUNT_EMAIL',
                 'size'     => 20,
                 'required' => false,
+            ],
+            self::CONFIG_AUTO_PURGE => [
+                'type'     => 'select',
+                'label'    => $this->trans('Automatic purge', [], 'Modules.Pixelcloudflare.Admin'),
+                'name'     => self::CONFIG_AUTO_PURGE,
+                'required' => false,
+                'options' => [
+                    'query' => [
+                        [
+                            'value' => self::AUTO_PURGE_ALWAYS,
+                            'name'  => $this->trans('Each time PrestaShop clears its cache', [], 'Modules.Pixelcloudflare.Admin'),
+                        ],
+                        [
+                            'value' => self::AUTO_PURGE_BUTTON,
+                            'name'  => $this->trans('Only with the "Clear cache" button', [], 'Modules.Pixelcloudflare.Admin'),
+                        ],
+                    ],
+                    'id'   => 'value',
+                    'name' => 'name',
+                ],
+                'desc'     => $this->trans(
+                    'PrestaShop also clears its cache when a customer group, a catalog price rule, a shop URL or a translation is saved, and after an import.',
+                    [],
+                    'Modules.Pixelcloudflare.Admin'
+                ),
             ],
         ];
     }
@@ -245,6 +301,10 @@ class Pixel_cloudflare extends Module
                 }
                 if ($value && ($field['multiple'] ?? false) === true) {
                     $value = join(',', $value);
+                }
+                if ($field['type'] === 'password' && empty($value)) {
+                    // Secrets are never sent back to the form: an empty field keeps the stored value
+                    continue;
                 }
                 Configuration::updateValue($code, $value);
             }

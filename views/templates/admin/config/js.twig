@@ -34,11 +34,11 @@
         },
 
         show: function (element) {
-            element.parentNode.parentNode.style.display = "block";
+            element.closest(".form-group").style.display = "block";
         },
 
         hide: function (element) {
-            element.parentNode.parentNode.style.display = "none";
+            element.closest(".form-group").style.display = "none";
         }
     };
 

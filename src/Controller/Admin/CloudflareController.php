@@ -13,6 +13,7 @@ use Pixel\Module\Cloudflare\Model\Api;
 use PrestaShopLogger;
 use PrestaShopLoggerCore;
 use PrestaShopBundle\Controller\Admin\FrameworkBundleAdminController;
+use PrestaShopBundle\Security\Annotation\AdminSecurity;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Throwable;
@@ -33,6 +34,8 @@ class CloudflareController extends FrameworkBundleAdminController
     }
 
     /**
+     * @AdminSecurity("is_granted('update', request.get('_legacy_controller'))", redirectRoute="admin_performance")
+     *
      * @param Request $request
      *
      * @return RedirectResponse

@@ -3,3 +3,4 @@ admin_cloudflare_clear_cache:
   methods: [GET]
   defaults:
     _controller: 'pixel.cloudflare.controller::clearCacheAction'
+    _legacy_controller: AdminPerformance

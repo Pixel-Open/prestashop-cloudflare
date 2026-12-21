@@ -40,6 +40,7 @@ From the module manager, find the module and click on configure.
 | API Token *          | A valid token from your Cloudflare Account with permission on "Cache Purge" for "Zone" | Y        |
 | Global API Key       | The Cloudflare Global API key                                                          | Y        |
 | Account Email        | Email address associated with your Cloudflare account                                  | Y        |
+| Automatic purge      | When Cloudflare is purged along with the Prestashop cache (see below)                  | N        |
 
 \* For an API Token authentication (more secure), create a new custom API token with permissions on:
 
@@ -55,3 +56,7 @@ In admin, go to *Advanced settings > Performance*
 
 - Clear only Cloudflare cache with the button: **Clear Cloudflare Cache**
 - Clear prestashop and Cloudflare cache with the button: **Clear cache**
+
+Prestashop also clears its cache when a customer group, a catalog price rule, a shop URL or a translation is saved, and after an import. By default, Cloudflare is purged each time. Set **Automatic purge** to *Only with the "Clear cache" button* to purge Cloudflare only from the Performance page.
+
+The API Token and the Global API Key are not displayed in the configuration form once saved. Leave the field empty to keep the current value.
